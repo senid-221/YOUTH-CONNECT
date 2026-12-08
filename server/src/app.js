@@ -9,6 +9,7 @@ import dashboardRoutes from "./routes/dashboard.js";
 import opportunityRoutes from "./routes/opportunities.js";
 import notificationRoutes from "./routes/notifications.js";
 import profileRoutes from "./routes/profile.js";
+import recommendationRoutes from "./routes/recommendations.js";
 
 const app = express();
 app.use(helmet());
@@ -21,6 +22,7 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/profile", profileRoutes);
+app.use("/api/v1/recommendations", recommendationRoutes);
 app.use("/api/v1", opportunityRoutes);
 
 app.get("/api/health", async (_req, res) => {
