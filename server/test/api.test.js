@@ -42,7 +42,7 @@ test("private notification endpoint rejects unauthenticated requests", async () 
   assert.equal(response.status, 401);
 });
 
-test("unknown API routes return a JSON 404", async () => {
+test("private profile endpoint rejects unauthenticated requests", async () => {\n  const response = await fetch(`${baseUrl}/api/v1/profile/me`);\n  assert.equal(response.status, 401);\n});\n\ntest("unknown API routes return a JSON 404", async () => {
   const response = await fetch(`${baseUrl}/api/v1/not-a-real-route`);
   const body = await response.json();
   assert.equal(response.status, 404);
