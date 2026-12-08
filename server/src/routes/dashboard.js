@@ -32,7 +32,7 @@ router.get("/me", async (req, res, next) => {
     } else if (req.user.role === "admin") {
       const [users, pending, opportunities, courses] = await Promise.all([
         query("SELECT COUNT(*)::int AS total FROM users"),
-        query("SELECT COUNT(*)::int AS total FROM users WHERE is_active=true AND role <> 'admin'"),
+        query("SELECT COUNT(*)::int AS total FROM users WHERE is_active=true"),
         query("SELECT COUNT(*)::int AS total FROM opportunities"),
         query("SELECT COUNT(*)::int AS total FROM courses")
       ]);
