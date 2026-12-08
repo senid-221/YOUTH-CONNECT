@@ -5,6 +5,7 @@ import morgan from "morgan";
 import { rateLimit } from "express-rate-limit";
 import { query, pool } from "./config/db.js";
 import authRoutes from "./routes/auth.js";
+import dashboardRoutes from "./routes/dashboard.js";
 
 const app = express();
 app.use(helmet());
@@ -14,6 +15,7 @@ app.use(morgan("dev"));
 app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 150, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/v1/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/dashboard", dashboardRoutes);
 
 app.get("/api/health", async (_req, res) => {
   let database = "not_configured";
