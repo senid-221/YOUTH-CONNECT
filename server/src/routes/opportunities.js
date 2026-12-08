@@ -1,0 +1,74 @@
+import { Router } from "express";
+import { z } from "zod";
+import { query } from "../config/db.js";
+import { authenticate, authorizeRoles } from "../middleware/auth.js";
+
+const router = Router();
+const opportunitySchema = z.object({
+  title: z.string().trim().min(5).max(220),
+  organizationName: z.string().trim().min(2).max(180),
+  description: z.string().trim().min(30).max(10000),
+  opportunityType: z.enum(["job","internship","scholarship","grant","training","volunteer","other"]),
+  location: z.string().trim().max(180).optional().or(z.literal("")),
+  applicationUrl: z.string().url().max(2000).optional().or(z.literal("")),
+  deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+  language: z.enum(["rw","en"]).default("rw")
+});
+
+router.post("/organization/opportunities", authenticate, authorizeRoles("organization"), async (req,res,next) => {
+  try {
+    const parsed = opportunitySchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error:"Please check the required opportunity details.", details:parsed.error.flatten() });
+    const v=parsed.data;
+    const { rows }=await query(
+      "INSERT INTO opportunities (title,organization_name,description,opportunity_type,location,application_url,deadline,language,status,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'pending_review',$9) RETURNING id,title,opportunity_type,status,deadline,created_at",
+      [v.title,v.organizationName,v.description,v.opportunityType,v.location||null,v.applicationUrl||null,v.deadline||null,v.language,req.user.id]
+    );
+    res.status(201).json({ opportunity:rows[0], message:"Submitted for administrator review." });
+  } catch(error){next(error);}
+});
+
+router.get("/organization/opportunities", authenticate, authorizeRoles("organization"), async(req,res,next)=>{
+  try {
+    const {rows}=await query("SELECT o.id,o.title,o.opportunity_type,o.status,o.deadline,o.created_at,COUNT(a.id)::int AS applications FROM opportunities o LEFT JOIN applications a ON a.opportunity_id=o.id WHERE o.created_by=$1 GROUP BY o.id ORDER BY o.created_at DESC LIMIT 100",[req.user.id]);
+    res.json({data:rows});
+  }catch(error){next(error);}
+});
+
+router.get("/admin/opportunities/pending", authenticate, authorizeRoles("admin"), async(req,res,next)=>{
+  try{
+    const {rows}=await query("SELECT o.id,o.title,o.organization_name,o.description,o.opportunity_type,o.location,o.application_url,o.deadline,o.language,o.created_at,u.full_name AS submitted_by,u.email AS submitter_email FROM opportunities o LEFT JOIN users u ON u.id=o.created_by WHERE o.status='pending_review' ORDER BY o.created_at ASC LIMIT 100");
+    res.json({data:rows});
+  }catch(error){next(error);}
+});
+
+router.patch("/admin/opportunities/:id/review", authenticate, authorizeRoles("admin"), async(req,res,next)=>{
+  try{
+    const parsed=z.object({decision:z.enum(["published","rejected"]),reviewNote:z.string().trim().max(1000).optional()}).safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:"Choose approve or reject."});
+    const {rows}=await query("UPDATE opportunities SET status=$1,updated_at=NOW() WHERE id=$2 AND status='pending_review' RETURNING id,title,status",[parsed.data.decision,req.params.id]);
+    if(!rows[0])return res.status(404).json({error:"Pending opportunity not found."});
+    res.json({opportunity:rows[0]});
+  }catch(error){next(error);}
+});
+
+router.post("/applications", authenticate, authorizeRoles("youth"), async(req,res,next)=>{
+  try{
+    const parsed=z.object({opportunityId:z.string().uuid(),coverMessage:z.string().trim().max(3000).optional()}).safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:"Invalid application details."});
+    const exists=await query("SELECT id FROM opportunities WHERE id=$1 AND status='published' AND (deadline IS NULL OR deadline>=CURRENT_DATE)",[parsed.data.opportunityId]);
+    if(!exists.rows[0])return res.status(404).json({error:"This opportunity is not open for applications."});
+    const {rows}=await query("INSERT INTO applications(user_id,opportunity_id,cover_message) VALUES($1,$2,$3) ON CONFLICT(user_id,opportunity_id) DO NOTHING RETURNING id,status,created_at",[req.user.id,parsed.data.opportunityId,parsed.data.coverMessage||null]);
+    if(!rows[0])return res.status(409).json({error:"You have already applied for this opportunity."});
+    res.status(201).json({application:rows[0]});
+  }catch(error){next(error);}
+});
+
+router.get("/applications/me", authenticate, authorizeRoles("youth"), async(req,res,next)=>{
+  try{
+    const {rows}=await query("SELECT a.id,a.status,a.created_at,o.id AS opportunity_id,o.title,o.organization_name,o.opportunity_type FROM applications a JOIN opportunities o ON o.id=a.opportunity_id WHERE a.user_id=$1 ORDER BY a.created_at DESC LIMIT 100",[req.user.id]);
+    res.json({data:rows});
+  }catch(error){next(error);}
+});
+
+export default router;
