@@ -73,3 +73,20 @@
 .profile-form>.btn-primary{justify-self:start}
 .profile-form input:disabled{background:#f3f6fb;color:#7d8ba2;cursor:not-allowed}
 @media(max-width:600px){.profile-form{grid-template-columns:1fr}.profile-form .full-field{grid-column:auto}.profile-heading{flex-direction:column}}
+
+/* Phase 11 — personalized opportunity matching */
+.recommendation-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}
+.recommendation-heading h2{margin:8px 0 5px}
+.recommendation-heading p{margin:0;color:#71809a;font-size:12px;line-height:1.6}
+.recommendation-spark{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#fff3ce;color:#a77900;font-size:23px}
+.recommendation-hint{padding:12px 14px;background:#f4f7fc;border-radius:10px;color:#65748d;font-size:12px;line-height:1.6}
+.recommendation-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.recommendation-card{padding:17px;border:1px solid #e5ebf4;border-radius:14px;min-width:0}
+.recommendation-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.recommendation-card-top strong{color:#18724e;font-size:12px}
+.recommendation-card h3{font:800 15px Manrope;color:#172b50;margin:13px 0 5px}
+.recommendation-card p{color:#71809a;font-size:11px;margin:0 0 12px}
+.recommendation-card small{display:block;color:#8a97aa;font-size:10px;margin:8px 0 13px}
+.match-meter{height:6px;border-radius:10px;background:#edf1f7;overflow:hidden}
+.match-meter span{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#0e397d,#f2c33b)}
+@media(max-width:600px){.recommendation-list{grid-template-columns:1fr}.recommendation-heading{align-items:flex-start}}
