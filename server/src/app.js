@@ -30,7 +30,7 @@ app.get("/api/health", async (_req, res) => {
 app.get("/api/v1/opportunities", async (req, res, next) => {
   try {
     if (!pool) return res.json({ data: [], message: "Database not configured yet." });
-    const { rows } = await query("SELECT id, title, organization_name, description, opportunity_type, location, deadline, language FROM opportunities WHERE status = $1 AND ($2::text IS NULL OR opportunity_type = $2) ORDER BY created_at DESC LIMIT 50", ["published", req.query.type || null]);
+    const { rows } = await query("SELECT id, title, organization_name, description, opportunity_type, location, deadline, language FROM opportunities WHERE status = $1 AND (deadline IS NULL OR deadline >= CURRENT_DATE) AND ($2::text IS NULL OR opportunity_type = $2) ORDER BY created_at DESC LIMIT 50", ["published", req.query.type || null]);
     res.json({ data: rows });
   } catch (error) { next(error); }
 });
