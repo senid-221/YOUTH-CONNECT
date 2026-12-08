@@ -29,3 +29,22 @@
 .dashboard-notice{padding:12px 15px;background:#e7f7ee;color:#176b49;border-radius:10px;font-size:13px}
 .review-card .dashboard-actions a{align-self:center;color:#174b9c;font-size:12px;font-weight:800;text-decoration:none}
 @media(max-width:600px){.opportunity-form{grid-template-columns:1fr}.opportunity-field.full-field{grid-column:auto}.review-card-head{display:block}.review-card-head small{display:block;margin-top:9px}}
+
+/* Phase 7 — applicant review */
+.applicant-card{padding:18px 0;border-bottom:1px solid #edf1f7}
+.applicant-card:last-child{border-bottom:0}
+.applicant-main{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.applicant-main h3{font:800 16px Manrope;color:#172b50;margin:12px 0 5px}
+.applicant-main p{font-size:12px;color:#64748b;margin:5px 0}
+.applicant-main p a{color:#174b9c;text-decoration:none}
+.applicant-main small{font-size:10px;color:#8794a8}
+.applicant-message{margin:14px 0;padding:12px 14px;background:#f5f8fd;border-radius:10px;color:#5f6e86;font-size:12px;line-height:1.6}
+.applicant-controls{display:flex;align-items:center;gap:12px;margin-top:13px}
+.applicant-controls label{display:flex;align-items:center;gap:10px;color:#354767;font-size:11px;font-weight:800}
+.applicant-controls select{border:1px solid #dce5f1;border-radius:9px;background:#fff;padding:9px 12px;color:#17376c;font:700 11px 'DM Sans'}
+.applicant-controls small{color:#8794a8;font-size:10px}
+.status-submitted{background:#eef2f8;color:#53627a}
+.status-reviewing{background:#fff4d8;color:#8a6200}
+.status-accepted{background:#e5f7ee;color:#18724e}
+.status-rejected{background:#fff0ed;color:#a33d32}
+@media(max-width:600px){.applicant-main{display:block}.applicant-main>.status-pill{display:inline-flex;margin-top:10px}.applicant-controls{align-items:flex-start;flex-direction:column}}
