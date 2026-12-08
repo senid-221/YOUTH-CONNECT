@@ -132,3 +132,46 @@ footer{font-size:13px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2456a0;outline-offset:3px}
 @media(max-width:900px){.nav-links a{font-size:13px}}
 @media(max-width:650px){.nav-links a{display:block;text-align:left;padding:13px 5px;font-size:16px}.search-box button{font-size:14px}.category-card b{font-size:13px}.card-meta{font-size:13px}.card-link{font-size:14px}.btn-primary,.btn-outline{font-size:15px}.dashboard-actions button{font-size:14px}}
+
+
+/* Contrast correction — prevent dark text on dark surfaces */
+.site-header,.site-header *{color:#f5f8ff}
+.site-header .brand-mark,.site-header .nav-join{color:#101b32}
+.site-header .nav-links a,.site-header .nav-links button,.site-header .language,.site-header .mobile-menu{color:#e7efff}
+.site-header .nav-links a:hover,.site-header .nav-links a[aria-current="page"]{color:#ffffff}
+.hero,.hero *{color:#f5f8ff}
+.hero h1 span,.hero .eyebrow,.hero .section-kicker{color:#ffcf3f}
+.hero .eyebrow span{background:#ffcf3f}
+.hero .btn-primary,.community-section .btn-primary{color:#111827}
+.hero .btn-outline{color:#ffffff}
+.hero .hero-proof{color:#e1eaff}
+.hero .proof-avatars i{color:#17233b}
+.hero .visual-caption,.hero .visual-caption *{color:#17233b}
+.hero .visual-caption small{color:#53627a}
+.community-section,.community-section *{color:#f5f8ff}
+.community-section .section-kicker{color:#ffcf3f}
+.community-section .btn-primary{color:#111827}
+.how-section,.how-section *{color:#17233b}
+.how-section .step-card p{color:#53627a}
+.category-card,.opportunity-card,.dashboard-section,.auth-panel{color:#17233b}
+.category-card b,.opportunity-card h3,.dashboard-section h2,.dashboard-request b,.applicant-main h3,.notification-item b,.recommendation-card h3{color:#17233b}
+.category-card .category-arrow,.org-name,.card-meta,.demo-note{color:#53627a}
+.search-box,.search-box *{color:#17233b}
+.search-box input::placeholder{color:#64748b;opacity:1}
+.auth-panel input::placeholder,.opportunity-field input::placeholder,.profile-form input::placeholder{color:#64748b;opacity:1}
+.auth-panel label,.opportunity-field,.applicant-controls label{color:#26364f}
+.auth-hint,.profile-form small,.review-card-head small,.review-meta{color:#64748b}
+.dashboard-page,.dashboard-page *{color:#17233b}
+.dashboard-top p,.dashboard-stat span,.dashboard-request p,.dashboard-request small,.dashboard-table th,.notification-item p,.notification-item small,.recommendation-heading p,.recommendation-card p,.recommendation-card small{color:#53627a}
+.dashboard-home,.dashboard-actions button,.notification-read-all,.notification-item button{color:#17376c}
+.dashboard-actions button+button{color:#96372d}
+.status-pill,.tag{color:#34445f}
+.status-pending_review,.status-reviewing{color:#704b00}
+.status-published,.status-accepted{color:#12613f}
+.status-rejected{color:#96372d}
+.profile-completion,.notification-count{color:#17233b}
+.not-found,.not-found *{color:#17233b}
+.not-found .section-kicker{color:#17458e}
+footer,footer *{color:#53627a}
+footer .footer-brand,footer .footer-brand b{color:#172b50}
+button:disabled{opacity:.68;cursor:not-allowed}
