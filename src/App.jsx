@@ -48,58 +48,63 @@ const sample = [
 ];
 
 function RoleDashboard({ user, lang, onHome }) {
-  const [payload, setPayload] = useState(null);
-  const [users, setUsers] = useState([]);
-  const [requests, setRequests] = useState([]);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const token = localStorage.getItem("yc_token");
-  const labels = lang === "rw"
-    ? { title: "Dashboard yawe", welcome: "Murakaza neza", home: "Ahabanza", loading: "Turimo gutegura amakuru...", applications: "Ubusabe", courses: "Amasomo", mentorship: "Ubusabe bwo kunganirwa", pending: "Busigaye gusuzumwa", mentees: "Abanyeshuri ufasha", opportunities: "Amahirwe washyizeho", totalUsers: "Abanyamuryango", accounts: "Konti zikora", admin: "Ubuyobozi", users: "Abakoresha", requests: "Ubusabe bwo kunganirwa", empty: "Nta makuru araboneka.", role: "Uruhare", save: "Hindura uruhare", accepted: "Emera", declined: "Anga", noRequests: "Nta busabe buhari." }
-    : { title: "Your dashboard", welcome: "Welcome back", home: "Home", loading: "Loading your workspace...", applications: "Applications", courses: "Courses", mentorship: "Mentorship requests", pending: "Pending requests", mentees: "Active mentees", opportunities: "Your opportunities", totalUsers: "Members", accounts: "Active accounts", admin: "Administration", users: "Users", requests: "Mentorship requests", empty: "No records yet.", role: "Role", save: "Update role", accepted: "Accept", declined: "Decline", noRequests: "No requests yet." };
-  const load = async () => {
+  const rw=lang==="rw", token=localStorage.getItem("yc_token");
+  const [payload,setPayload]=useState(null),[users,setUsers]=useState([]),[requests,setRequests]=useState([]);
+  const [own,setOwn]=useState([]),[pending,setPending]=useState([]),[publicItems,setPublicItems]=useState([]),[applications,setApplications]=useState([]);
+  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+  const [form,setForm]=useState({title:"",organizationName:user.full_name||"",description:"",opportunityType:"job",location:"",applicationUrl:"",deadline:"",language:lang});
+  const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+  const t=rw?{title:"Dashboard yawe",welcome:"Murakaza neza",home:"Ahabanza",loading:"Turimo gutegura amakuru...",applications:"Ubusabe",courses:"Amasomo",mentorship:"Ubusabe bwo kunganirwa",pending:"Busigaye gusuzumwa",mentees:"Abanyeshuri ufasha",opportunities:"Amahirwe washyizeho",totalUsers:"Abanyamuryango",accounts:"Konti zikora",admin:"Ubuyobozi",users:"Abakoresha",requests:"Ubusabe bwo kunganirwa",empty:"Nta makuru araboneka.",role:"Uruhare",accepted:"Emera",declined:"Anga",noRequests:"Nta busabe buhari.",create:"Shyiraho amahirwe mashya",submit:"Ohereza ngo asuzumwe",review:"Amahirwe ategereje kwemezwa",approve:"Emeza & Tangaza",reject:"Anga",status:"Imiterere",deadline:"Itariki ntarengwa",apply:"Saba aya mahirwe",myApplications:"Amahirwe nasabye",noListings:"Nta mahirwe araboneka.",submitted:"Amahirwe yoherejwe ku buyobozi ngo asuzumwe."}
+  :{title:"Your dashboard",welcome:"Welcome back",home:"Home",loading:"Loading your workspace...",applications:"Applications",courses:"Courses",mentorship:"Mentorship requests",pending:"Pending requests",mentees:"Active mentees",opportunities:"Your opportunities",totalUsers:"Members",accounts:"Active accounts",admin:"Administration",users:"Users",requests:"Mentorship requests",empty:"No records yet.",role:"Role",accepted:"Accept",declined:"Decline",noRequests:"No requests yet.",create:"Create an opportunity",submit:"Submit for review",review:"Opportunities awaiting review",approve:"Approve & publish",reject:"Reject",status:"Status",deadline:"Deadline",apply:"Apply now",myApplications:"My applications",noListings:"No opportunities available.",submitted:"Your opportunity was submitted for administrator review."};
+  const call=async(url,options={})=>{const r=await fetch(url,{...options,headers:{...headers,...options.headers}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed");return d;};
+  const load=async()=>{
     setError("");
-    try {
-      const response = await fetch("/api/v1/dashboard/me", { headers: { Authorization: "Bearer " + token } });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Unable to load dashboard");
-      setPayload(result);
-      if (user.role === "admin") {
-        const ur = await fetch("/api/v1/dashboard/admin/users", { headers: { Authorization: "Bearer " + token } });
-        const ud = await ur.json(); if (!ur.ok) throw new Error(ud.error || "Unable to load users"); setUsers(ud.data || []);
+    try{
+      const base=await call("/api/v1/dashboard/me",{headers:{"Content-Type":"application/json"}});
+      setPayload(base);
+      if(user.role==="admin"){
+        const [u,p]=await Promise.all([call("/api/v1/dashboard/admin/users"),call("/api/v1/admin/opportunities/pending")]);setUsers(u.data||[]);setPending(p.data||[]);
       }
-      if (user.role === "mentor") {
-        const mr = await fetch("/api/v1/dashboard/mentor/requests", { headers: { Authorization: "Bearer " + token } });
-        const md = await mr.json(); if (!mr.ok) throw new Error(md.error || "Unable to load requests"); setRequests(md.data || []);
-      }
-    } catch (e) { setError(e.message); }
+      if(user.role==="organization"){const o=await call("/api/v1/organization/opportunities");setOwn(o.data||[]);}
+      if(user.role==="mentor"){const m=await call("/api/v1/dashboard/mentor/requests");setRequests(m.data||[]);}
+      if(user.role==="youth"){const [o,a]=await Promise.all([fetch("/api/v1/opportunities").then(r=>r.json()),call("/api/v1/applications/me")]);setPublicItems(o.data||[]);setApplications(a.data||[]);}
+    }catch(e){setError(e.message);}
   };
-  useEffect(() => { load(); }, []);
-  const updateRole = async (id, role) => {
-    setBusy(true); setError("");
-    try {
-      const response = await fetch("/api/v1/dashboard/admin/users/" + id + "/role", { method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ role }) });
-      const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not update role");
-      setUsers(items => items.map(item => item.id === id ? { ...item, role: result.user.role } : item));
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
-  };
-  const reviewRequest = async (id, status) => {
-    setBusy(true); setError("");
-    try {
-      const response = await fetch("/api/v1/dashboard/mentor/requests/" + id, { method: "PATCH", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
-      const result = await response.json(); if (!response.ok) throw new Error(result.error || "Could not update request");
-      setRequests(items => items.map(item => item.id === id ? { ...item, status: result.request.status } : item));
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
-  };
-  const statLabels = user.role === "youth" ? [[labels.applications,"applications"],[labels.courses,"courses"],[labels.mentorship,"mentorshipRequests"]] : user.role === "mentor" ? [[labels.pending,"pendingRequests"],[labels.mentees,"activeMentees"]] : user.role === "organization" ? [[labels.opportunities,"opportunities"],[labels.applications,"applications"]] : [[labels.totalUsers,"users"],[labels.accounts,"activeAccounts"],[labels.opportunities,"opportunities"],[labels.courses,"courses"]];
-  return <section className="dashboard-page"><div className="dashboard-top"><div><span className="section-kicker">{user.role.toUpperCase()} WORKSPACE</span><h1>{labels.title}</h1><p>{labels.welcome}, {user.full_name || user.fullName}</p></div><button className="dashboard-home" onClick={onHome}>{labels.home}</button></div>
-    {error && <p className="auth-error" role="alert">{error}</p>}
-    {!payload ? <p className="dashboard-loading">{labels.loading}</p> : <>
-      <div className="dashboard-stats">{statLabels.map(([label,key])=><article className="dashboard-stat" key={key}><span>{label}</span><strong>{payload.stats?.[key] ?? 0}</strong></article>)}</div>
-      {user.role === "admin" && <section className="dashboard-section"><h2>{labels.admin} · {labels.users}</h2><div className="dashboard-table-wrap"><table className="dashboard-table"><thead><tr><th>Name</th><th>Email</th><th>{labels.role}</th><th>Status</th></tr></thead><tbody>{users.map(item=><tr key={item.id}><td>{item.full_name}</td><td>{item.email}</td><td><select disabled={busy || item.id === user.id} value={item.role} onChange={e=>updateRole(item.id,e.target.value)}><option value="youth">Youth</option><option value="mentor">Mentor</option><option value="organization">Organization</option><option value="admin">Admin</option></select></td><td>{item.is_active?"Active":"Disabled"}</td></tr>)}</tbody></table></div></section>}
-      {user.role === "mentor" && <section className="dashboard-section"><h2>{labels.requests}</h2>{requests.length===0?<p>{labels.noRequests}</p>:requests.map(item=><article className="dashboard-request" key={item.id}><div><b>{item.topic}</b><p>{item.youth_name} · {item.message || ""}</p><small>{item.status}</small></div>{item.status==="pending"&&<div className="dashboard-actions"><button disabled={busy} onClick={()=>reviewRequest(item.id,"accepted")}>{labels.accepted}</button><button disabled={busy} onClick={()=>reviewRequest(item.id,"declined")}>{labels.declined}</button></div>}</article>)}</section>}
-      {user.role === "organization" && <section className="dashboard-section"><h2>{labels.opportunities}</h2><p>{labels.empty} Opportunities will appear here after the organization has been authorized to publish them.</p></section>}
-      {user.role === "youth" && <section className="dashboard-section"><h2>{lang==="rw"?"Intambwe ikurikira":"Your next steps"}</h2><p>{lang==="rw"?"Ubu ushobora gushakisha amahirwe no kwiyandikisha mu masomo.":"Explore published opportunities and courses. Your applications and enrollments will appear here."}</p></section>}
+  useEffect(()=>{load();},[]);
+  const updateRole=async(id,role)=>{setBusy(true);setError("");try{const d=await call("/api/v1/dashboard/admin/users/"+id+"/role",{method:"PATCH",body:JSON.stringify({role})});setUsers(v=>v.map(x=>x.id===id?{...x,role:d.user.role}:x));}catch(e){setError(e.message);}finally{setBusy(false);}};
+  const reviewRequest=async(id,status)=>{setBusy(true);try{await call("/api/v1/dashboard/mentor/requests/"+id,{method:"PATCH",body:JSON.stringify({status})});await load();}catch(e){setError(e.message);}finally{setBusy(false);}};
+  const submitOpportunity=async(e)=>{e.preventDefault();setBusy(true);setError("");setNotice("");try{await call("/api/v1/organization/opportunities",{method:"POST",body:JSON.stringify(form)});setNotice(t.submitted);setForm(v=>({...v,title:"",description:"",applicationUrl:"",deadline:""}));await load();}catch(e){setError(e.message);}finally{setBusy(false);}};
+  const decide=async(id,decision)=>{setBusy(true);setError("");try{await call("/api/v1/admin/opportunities/"+id+"/review",{method:"PATCH",body:JSON.stringify({decision})});await load();}catch(e){setError(e.message);}finally{setBusy(false);}};
+  const apply=async(id)=>{setBusy(true);setError("");setNotice("");try{await call("/api/v1/applications",{method:"POST",body:JSON.stringify({opportunityId:id})});setNotice(rw?"Ubusabe bwawe bwoherejwe.":"Your application has been submitted.");await load();}catch(e){setError(e.message);}finally{setBusy(false);}};
+  const statLabels=user.role==="youth"?[[t.applications,"applications"],[t.courses,"courses"],[t.mentorship,"mentorshipRequests"]]:user.role==="mentor"?[[t.pending,"pendingRequests"],[t.mentees,"activeMentees"]]:user.role==="organization"?[[t.opportunities,"opportunities"],[t.applications,"applications"]]:[[t.totalUsers,"users"],[t.accounts,"activeAccounts"],[t.opportunities,"opportunities"],[t.courses,"courses"]];
+  const field=(label,key,props={})=><label className="opportunity-field">{label}<input required={props.required!==false} type={props.type||"text"} value={form[key]} onChange={e=>setForm({...form,[key]:e.target.value})} placeholder={props.placeholder||""}/></label>;
+  return <section className="dashboard-page"><div className="dashboard-top"><div><span className="section-kicker">{user.role.toUpperCase()} WORKSPACE</span><h1>{t.title}</h1><p>{t.welcome}, {user.full_name||user.fullName}</p></div><button className="dashboard-home" onClick={onHome}>{t.home}</button></div>
+    {error&&<p className="auth-error" role="alert">{error}</p>}{notice&&<p className="dashboard-notice" role="status">{notice}</p>}
+    {!payload?<p className="dashboard-loading">{t.loading}</p>:<>
+      <div className="dashboard-stats">{statLabels.map(([label,key])=><article className="dashboard-stat" key={key}><span>{label}</span><strong>{payload.stats?.[key]??0}</strong></article>)}</div>
+      {user.role==="admin"&&<>
+        <section className="dashboard-section"><h2>{t.review} ({pending.length})</h2>{pending.length===0?<p>{t.empty}</p>:pending.map(item=><article className="review-card" key={item.id}><div className="review-card-head"><div><span className="tag">{item.opportunity_type}</span><h3>{item.title}</h3><p>{item.organization_name} · {item.location||"—"}</p></div><small>{new Date(item.created_at).toLocaleDateString()}</small></div><p>{item.description}</p><p className="review-meta">{rw?"Yoherejwe na":"Submitted by"}: {item.submitted_by||item.submitter_email||"Organization"} · {t.deadline}: {item.deadline||"—"}</p><div className="dashboard-actions"><button disabled={busy} onClick={()=>decide(item.id,"published")}>{t.approve}</button><button disabled={busy} onClick={()=>decide(item.id,"rejected")}>{t.reject}</button></div></article>)}</section>
+        <section className="dashboard-section"><h2>{t.admin} · {t.users}</h2><div className="dashboard-table-wrap"><table className="dashboard-table"><thead><tr><th>Name</th><th>Email</th><th>{t.role}</th><th>Status</th></tr></thead><tbody>{users.map(item=><tr key={item.id}><td>{item.full_name}</td><td>{item.email}</td><td><select disabled={busy||item.id===user.id} value={item.role} onChange={e=>updateRole(item.id,e.target.value)}><option value="youth">Youth</option><option value="mentor">Mentor</option><option value="organization">Organization</option><option value="admin">Admin</option></select></td><td>{item.is_active?"Active":"Disabled"}</td></tr>)}</tbody></table></div></section>
+      </>}
+      {user.role==="organization"&&<>
+        <section className="dashboard-section"><h2>{t.create}</h2><form className="opportunity-form" onSubmit={submitOpportunity}>
+          {field(rw?"Izina ry'amahirwe":"Opportunity title","title",{placeholder:rw?"Urugero: Internship muri IT":"e.g. Software Engineering Internship"})}
+          {field(rw?"Izina ry'ikigo":"Organization name","organizationName")}
+          <label className="opportunity-field">{rw?"Ubwoko bw'amahirwe":"Opportunity type"}<select value={form.opportunityType} onChange={e=>setForm({...form,opportunityType:e.target.value})}><option value="job">Job</option><option value="internship">Internship</option><option value="scholarship">Scholarship</option><option value="grant">Grant</option><option value="training">Training</option><option value="volunteer">Volunteer</option><option value="other">Other</option></select></label>
+          {field(rw?"Aho riherereye":"Location","location",{required:false})}
+          {field(rw?"Link yo gusabiraho":"Application URL","applicationUrl",{required:false,type:"url",placeholder:"https://..."})}
+          {field(t.deadline,"deadline",{required:false,type:"date"})}
+          <label className="opportunity-field">{rw?"Ururimi":"Language"}<select value={form.language} onChange={e=>setForm({...form,language:e.target.value})}><option value="rw">Kinyarwanda</option><option value="en">English</option></select></label>
+          <label className="opportunity-field full-field">{rw?"Ibisobanuro birambuye":"Full description"}<textarea required minLength={30} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} rows={5}/></label>
+          <button className="btn-primary" disabled={busy}>{busy?"Please wait…":t.submit}<ArrowRight size={17}/></button>
+        </form></section>
+        <section className="dashboard-section"><h2>{t.opportunities}</h2>{own.length===0?<p>{t.empty}</p>:<div className="dashboard-table-wrap"><table className="dashboard-table"><thead><tr><th>Title</th><th>{t.status}</th><th>{t.deadline}</th><th>Applications</th></tr></thead><tbody>{own.map(o=><tr key={o.id}><td>{o.title}</td><td><span className={"status-pill status-"+o.status}>{o.status.replace("_"," ")}</span></td><td>{o.deadline||"—"}</td><td>{o.applications}</td></tr>)}</tbody></table></div>}</section>
+      </>}
+      {user.role==="mentor"&&<section className="dashboard-section"><h2>{t.requests}</h2>{requests.length===0?<p>{t.noRequests}</p>:requests.map(item=><article className="dashboard-request" key={item.id}><div><b>{item.topic}</b><p>{item.youth_name} · {item.message||""}</p><small>{item.status}</small></div>{item.status==="pending"&&<div className="dashboard-actions"><button disabled={busy} onClick={()=>reviewRequest(item.id,"accepted")}>{t.accepted}</button><button disabled={busy} onClick={()=>reviewRequest(item.id,"declined")}>{t.declined}</button></div>}</article>)}</section>}
+      {user.role==="youth"&&<>
+        <section className="dashboard-section"><h2>{rw?"Amahirwe mashya":"Available opportunities"}</h2>{publicItems.length===0?<p>{t.noListings}</p>:publicItems.map(o=><article className="review-card" key={o.id}><span className="tag">{o.opportunity_type}</span><h3>{o.title}</h3><p>{o.organization_name} · {o.location||"—"}</p><p>{o.description}</p><small>{t.deadline}: {o.deadline||"—"}</small><div className="dashboard-actions"><button disabled={busy||applications.some(a=>a.opportunity_id===o.id)} onClick={()=>apply(o.id)}>{applications.some(a=>a.opportunity_id===o.id)?(rw?"Wasabye":"Applied"):t.apply}</button>{o.application_url&&<a href={o.application_url} target="_blank" rel="noreferrer">{rw?"Fungura urubuga":"Open application site"}</a>}</div></article>)}</section>
+        <section className="dashboard-section"><h2>{t.myApplications}</h2>{applications.length===0?<p>{t.empty}</p>:applications.map(a=><article className="dashboard-request" key={a.id}><div><b>{a.title}</b><p>{a.organization_name} · {a.opportunity_type}</p></div><span className="status-pill">{a.status}</span></article>)}</section>
+      </>}
     </>}
   </section>;
 }
