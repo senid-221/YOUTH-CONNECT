@@ -7,6 +7,7 @@ import { query, pool } from "./config/db.js";
 import authRoutes from "./routes/auth.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import opportunityRoutes from "./routes/opportunities.js";
+import notificationRoutes from "./routes/notifications.js";
 
 const app = express();
 app.use(helmet());
@@ -17,6 +18,7 @@ app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 150, standardHeader
 app.use("/api/v1/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false }));
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1", opportunityRoutes);
 
 app.get("/api/health", async (_req, res) => {
