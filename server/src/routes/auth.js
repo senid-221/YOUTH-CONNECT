@@ -11,8 +11,7 @@ const registerSchema = z.object({
   email: z.string().trim().email().max(255),
   password: z.string().min(10).max(72),
   phone: z.string().trim().max(40).optional().or(z.literal("")),
-  preferredLanguage: z.enum(["rw", "en"]).default("rw"),
-  role: z.enum(["youth", "mentor", "organization"]).default("youth")
+  preferredLanguage: z.enum(["rw", "en"]).default("rw")
 });
 const loginSchema = z.object({ email: z.string().trim().email(), password: z.string().min(1).max(72) });
 
@@ -32,7 +31,7 @@ router.post("/register", async (req, res, next) => {
     const passwordHash = await bcrypt.hash(data.password, 12);
     const { rows } = await query(
       "INSERT INTO users (full_name,email,phone,password_hash,preferred_language,role) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id,full_name,email,phone,role,preferred_language,is_verified,is_active,created_at",
-      [data.fullName, data.email.toLowerCase(), data.phone || null, passwordHash, data.preferredLanguage, data.role]
+      [data.fullName, data.email.toLowerCase(), data.phone || null, passwordHash, data.preferredLanguage, "youth"]
     );
     const user = rows[0];
     res.status(201).json({ user, token: issueToken(user) });
