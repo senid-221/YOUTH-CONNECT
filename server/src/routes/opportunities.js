@@ -64,6 +64,30 @@ router.post("/applications", authenticate, authorizeRoles("youth"), async(req,re
   }catch(error){next(error);}
 });
 
+
+router.get("/organization/applications", authenticate, authorizeRoles("organization"), async(req,res,next)=>{
+  try{
+    const {rows}=await query(
+      "SELECT a.id,a.status,a.cover_message,a.created_at,a.updated_at,o.id AS opportunity_id,o.title AS opportunity_title,u.id AS applicant_id,u.full_name AS applicant_name,u.email AS applicant_email,u.phone AS applicant_phone,u.location_district,u.location_sector FROM applications a JOIN opportunities o ON o.id=a.opportunity_id JOIN users u ON u.id=a.user_id WHERE o.created_by=$1 ORDER BY a.created_at DESC LIMIT 250",
+      [req.user.id]
+    );
+    res.json({data:rows});
+  }catch(error){next(error);}
+});
+
+router.patch("/organization/applications/:id/status", authenticate, authorizeRoles("organization"), async(req,res,next)=>{
+  try{
+    const parsed=z.object({status:z.enum(["reviewing","accepted","rejected"])}).safeParse(req.body);
+    if(!parsed.success)return res.status(400).json({error:"Choose reviewing, accepted or rejected."});
+    const {rows}=await query(
+      "UPDATE applications a SET status=$1,updated_at=NOW() FROM opportunities o WHERE a.id=$2 AND a.opportunity_id=o.id AND o.created_by=$3 AND a.status IN ('submitted','reviewing') RETURNING a.id,a.status,a.updated_at",
+      [parsed.data.status,req.params.id,req.user.id]
+    );
+    if(!rows[0])return res.status(404).json({error:"Application not found, not owned by your organization, or already finalized."});
+    res.json({application:rows[0]});
+  }catch(error){next(error);}
+});
+
 router.get("/applications/me", authenticate, authorizeRoles("youth"), async(req,res,next)=>{
   try{
     const {rows}=await query("SELECT a.id,a.status,a.created_at,o.id AS opportunity_id,o.title,o.organization_name,o.opportunity_type FROM applications a JOIN opportunities o ON o.id=a.opportunity_id WHERE a.user_id=$1 ORDER BY a.created_at DESC LIMIT 100",[req.user.id]);
