@@ -10,7 +10,7 @@ const opportunitySchema = z.object({
   description: z.string().trim().min(30).max(10000),
   opportunityType: z.enum(["job","internship","scholarship","grant","training","volunteer","other"]),
   location: z.string().trim().max(180).optional().or(z.literal("")),
-  applicationUrl: z.string().url().refine(value => ["http:","https:"].includes(new URL(value).protocol), "Use an http or https URL").max(2000).optional().or(z.literal("")),
+  applicationUrl: z.string().url().max(2000).refine(value => ["http:","https:"].includes(new URL(value).protocol), "Use an http or https URL").optional().or(z.literal("")),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   language: z.enum(["rw","en"]).default("rw")
 });
