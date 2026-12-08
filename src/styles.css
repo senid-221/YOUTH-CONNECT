@@ -48,3 +48,16 @@
 .status-accepted{background:#e5f7ee;color:#18724e}
 .status-rejected{background:#fff0ed;color:#a33d32}
 @media(max-width:600px){.applicant-main{display:block}.applicant-main>.status-pill{display:inline-flex;margin-top:10px}.applicant-controls{align-items:flex-start;flex-direction:column}}
+
+/* Phase 8 — in-app notifications */
+.notification-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.notification-heading h2{display:flex;align-items:center;gap:10px;margin-bottom:0}
+.notification-count{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:20px;background:#ffcf3f;color:#10234c;font:800 11px 'DM Sans'}
+.notification-read-all,.notification-item button{border:0;border-radius:20px;padding:9px 13px;background:#eaf2ff;color:#17458e;font:700 11px 'DM Sans';cursor:pointer}
+.notification-item{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid #edf1f7}
+.notification-item:last-child{border-bottom:0}
+.notification-item b{font:800 13px Manrope;color:#172b50}
+.notification-item p{font-size:12px;line-height:1.6;color:#5f6e86;margin:6px 0}
+.notification-item small{font-size:10px;color:#8794a8}
+.notification-item.is-read{opacity:.62}
+@media(max-width:600px){.notification-item{align-items:flex-start;flex-direction:column}.notification-heading{align-items:flex-start}}
