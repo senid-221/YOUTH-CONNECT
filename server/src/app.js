@@ -4,6 +4,7 @@ import helmet from "helmet";
 import morgan from "morgan";
 import { rateLimit } from "express-rate-limit";
 import { query, pool } from "./config/db.js";
+import authRoutes from "./routes/auth.js";
 
 const app = express();
 app.use(helmet());
@@ -11,6 +12,8 @@ app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.use(express.json({ limit: "1mb" }));
 app.use(morgan("dev"));
 app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 150, standardHeaders: "draft-7", legacyHeaders: false }));
+app.use("/api/v1/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false }));
+app.use("/api/v1/auth", authRoutes);
 
 app.get("/api/health", async (_req, res) => {
   let database = "not_configured";
@@ -20,18 +23,13 @@ app.get("/api/health", async (_req, res) => {
   }
   res.json({ status: "ok", service: "Youth Connect API", database, timestamp: new Date().toISOString() });
 });
-
 app.get("/api/v1/opportunities", async (req, res, next) => {
   try {
     if (!pool) return res.json({ data: [], message: "Database not configured yet." });
-    const { rows } = await query(
-      "SELECT id, title, organization_name, description, opportunity_type, location, deadline, language FROM opportunities WHERE status = $1 AND ($2::text IS NULL OR opportunity_type = $2) ORDER BY created_at DESC LIMIT 50",
-      ["published", req.query.type || null]
-    );
+    const { rows } = await query("SELECT id, title, organization_name, description, opportunity_type, location, deadline, language FROM opportunities WHERE status = $1 AND ($2::text IS NULL OR opportunity_type = $2) ORDER BY created_at DESC LIMIT 50", ["published", req.query.type || null]);
     res.json({ data: rows });
   } catch (error) { next(error); }
 });
-
 app.get("/api/v1/courses", async (_req, res, next) => {
   try {
     if (!pool) return res.json({ data: [], message: "Database not configured yet." });
@@ -39,7 +37,6 @@ app.get("/api/v1/courses", async (_req, res, next) => {
     res.json({ data: rows });
   } catch (error) { next(error); }
 });
-
 app.get("/api/v1/events", async (_req, res, next) => {
   try {
     if (!pool) return res.json({ data: [], message: "Database not configured yet." });
@@ -47,7 +44,6 @@ app.get("/api/v1/events", async (_req, res, next) => {
     res.json({ data: rows });
   } catch (error) { next(error); }
 });
-
 app.use((_req, res) => res.status(404).json({ error: "Route not found" }));
 app.use((error, _req, res, _next) => {
   console.error(error);
