@@ -128,6 +128,7 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [currentUser, setCurrentUser] = useState(() => { try { return JSON.parse(localStorage.getItem("yc_user") || "null"); } catch { return null; } });
+  const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
   const submitAuth = async (event) => {
     event.preventDefault(); setAuthError(""); setAuthBusy(true);
     try {
@@ -135,29 +136,45 @@ export default function App() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not sign in");
       localStorage.setItem("yc_token", result.token); localStorage.setItem("yc_user", JSON.stringify(result.user));
-      setCurrentUser(result.user); setDashboardOpen(true); setAuthMode(""); setAuthForm({ fullName: "", email: "", password: "", role: "youth" });
+      setCurrentUser(result.user); setAuthForm({ fullName: "", email: "", password: "", role: "youth" }); navigate("/dashboard");
     } catch (error) { setAuthError(error.message); } finally { setAuthBusy(false); }
   };
-  const signOut = () => { localStorage.removeItem("yc_token"); localStorage.removeItem("yc_user"); setCurrentUser(null); };
+  const signOut = () => { localStorage.removeItem("yc_token"); localStorage.removeItem("yc_user"); setCurrentUser(null); navigate("/"); };
   const t = copy[lang];
   const listings = useMemo(() => sample.filter(x => (x.title + x.type + x.org).toLowerCase().includes(search.toLowerCase())), [search]);
-  const scrollTo = id => { document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); setMenu(false); };
+  const routeSections = { "/opportunities": "opportunities", "/courses": "courses", "/community": "community", "/about": "about" };
+  const applyRoute = path => {
+    setCurrentPath(path);
+    if (path === "/login" || path === "/register") { setDashboardOpen(false); setAuthMode(path.slice(1)); setMenu(false); return; }
+    if (path === "/dashboard") { setAuthMode(""); setMenu(false); if (currentUser) setDashboardOpen(true); else setAuthMode("login"); return; }
+    setAuthMode(""); setDashboardOpen(false); setMenu(false);
+    const sectionId = routeSections[path];
+    if (sectionId) window.requestAnimationFrame(() => document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    else if (path === "/") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const navigate = path => { if (window.location.pathname !== path) window.history.pushState({}, "", path); applyRoute(path); };
+  useEffect(() => {
+    const handlePopState = () => applyRoute(window.location.pathname);
+    window.addEventListener("popstate", handlePopState);
+    if (window.location.pathname !== "/") applyRoute(window.location.pathname);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   return <div className="app-shell">
     <header className="site-header">
-      <a className="brand" href="#top" aria-label="Youth Connect home"><span className="brand-mark">Y</span><span>Youth<span className="brand-light">Connect</span><small>RWANDA</small></span></a>
-      <nav className={menu ? "nav-links open" : "nav-links"}>{t.nav.map((n,i)=><button key={n} onClick={()=>scrollTo(["top","opportunities","courses","community","about"][i])}>{n}</button>)}</nav>
-      <div className="header-actions"><button className="language" onClick={()=>setLang(lang==="rw"?"en":"rw")}><Globe2 size={16}/>{lang==="rw"?"EN":"RW"}</button>{currentUser && <button className="nav-join" onClick={()=>setDashboardOpen(true)}>{lang==="rw"?"Dashboard":"Dashboard"}</button>}<button className="nav-join" onClick={()=>currentUser?signOut():setAuthMode("login")}>{currentUser?(lang==="rw"?"Sohoka":"Log out"):(lang==="rw"?"Injira":"Log in")}</button><button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button></div>
+      <a className="brand" href="/" onClick={e=>{e.preventDefault();navigate("/");}} aria-label="Youth Connect home"><span className="brand-mark">Y</span><span>Youth<span className="brand-light">Connect</span><small>RWANDA</small></span></a>
+      <nav className={menu ? "nav-links open" : "nav-links"}>{t.nav.map((n,i)=>{const path=["/","/opportunities","/courses","/community","/about"][i];return <a key={n} href={path} aria-current={currentPath===path?"page":undefined} onClick={e=>{e.preventDefault();navigate(path);}}>{n}</a>;})}</nav>
+      <div className="header-actions"><button className="language" onClick={()=>setLang(lang==="rw"?"en":"rw")}><Globe2 size={16}/>{lang==="rw"?"EN":"RW"}</button>{currentUser && <button className="nav-join" onClick={()=>navigate("/dashboard")}>Dashboard</button>}<button className="nav-join" onClick={()=>currentUser?signOut():navigate("/login")}>{currentUser?(lang==="rw"?"Sohoka":"Log out"):(lang==="rw"?"Injira":"Log in")}</button><button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button></div>
     </header>
 
-    {currentUser && dashboardOpen ? <RoleDashboard user={currentUser} lang={lang} onHome={()=>setDashboardOpen(false)} /> : <main id="top">
+    {currentUser && currentPath === "/dashboard" && dashboardOpen ? <RoleDashboard user={currentUser} lang={lang} onHome={()=>navigate("/")} /> : ["/","/opportunities","/courses","/community","/about","/login","/register","/dashboard"].includes(currentPath) ? <main id="top">
       <section className="hero">
         <div className="hero-map" aria-hidden="true">AFRICA</div>
         <div className="hero-content">
           <div className="eyebrow"><span/> {t.eyebrow}</div>
           <h1>{t.titleA}<br/><span>{t.titleB}</span></h1>
           <p>{t.subtitle}</p>
-          <div className="hero-buttons"><button className="btn-primary" onClick={()=>scrollTo("opportunities")}>{t.explore}<ArrowRight size={18}/></button><button className="btn-outline" onClick={()=>scrollTo("community")}>{t.join}</button></div>
+          <div className="hero-buttons"><button className="btn-primary" onClick={()=>navigate("/opportunities")}>{t.explore}<ArrowRight size={18}/></button><button className="btn-outline" onClick={()=>navigate("/community")}>{t.join}</button></div>
           <div className="hero-proof"><div className="proof-avatars"><i>U</i><i>Y</i><i>R</i></div><span>{lang==="rw"?"Duharanire ejo heza hamwe":"Building a better future together"}</span></div>
         </div>
         <div className="hero-visual">
@@ -168,18 +185,19 @@ export default function App() {
         <div className="hero-bottom-accent"/>
       </section>
 
-      <section className="search-wrap"><div className="search-box"><Search size={21}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t.search}/><button onClick={()=>scrollTo("opportunities")}>{lang==="rw"?"Shakisha":"Search"}</button></div></section>
+      <section className="search-wrap"><div className="search-box"><Search size={21}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder={t.search}/><button onClick={()=>navigate("/opportunities")}>{lang==="rw"?"Shakisha":"Search"}</button></div></section>
 
-      <section className="section categories-section" id="courses"><div className="section-heading"><div><span className="section-kicker">YOUTH CONNECT</span><h2>{t.categories}</h2><p>{t.categoriesSub}</p></div><button className="text-link" onClick={()=>scrollTo("opportunities")}>{t.viewAll}<ChevronRight size={17}/></button></div><div className="category-grid">{categories.map(({icon:Icon,rw,en},i)=><button className="category-card" key={rw} onClick={()=>scrollTo("opportunities")}><span className="category-icon"><Icon size={23}/></span><b>{lang==="rw"?rw:en}</b><span className="category-arrow"><ArrowRight size={17}/></span></button>)}</div></section>
+      <section className="section categories-section" id="courses"><div className="section-heading"><div><span className="section-kicker">YOUTH CONNECT</span><h2>{t.categories}</h2><p>{t.categoriesSub}</p></div><button className="text-link" onClick={()=>navigate("/opportunities")}>{t.viewAll}<ChevronRight size={17}/></button></div><div className="category-grid">{categories.map(({icon:Icon,rw,en},i)=><button className="category-card" key={rw} onClick={()=>navigate("/opportunities")}><span className="category-icon"><Icon size={23}/></span><b>{lang==="rw"?rw:en}</b><span className="category-arrow"><ArrowRight size={17}/></span></button>)}</div></section>
 
-      <section className="section opportunities-section" id="opportunities"><div className="section-heading"><div><span className="section-kicker">DISCOVER & GROW</span><h2>{t.latest}</h2><p>{lang==="rw"?"Amahirwe agufasha gutera intambwe ikurikira.":"Find your next step forward."}</p></div><button className="text-link" onClick={()=>setSearch("")}>{t.viewAll}<ChevronRight size={17}/></button></div><div className="opportunity-grid">{listings.map((item,i)=><article className="opportunity-card" key={item.title}><div className="card-topline"><span className={"tag tag-"+i}>{item.tag}</span><span className="card-save" aria-label="Save opportunity"><Bookmark size={17}/></span></div><h3>{item.title}</h3><p className="org-name">{item.org}</p><div className="card-meta"><span><MapPin size={15}/>{item.location}</span><span><CalendarDays size={15}/>{item.deadline}</span></div><button className="card-link" onClick={()=>scrollTo("community")}>{lang==="rw"?"Menya byinshi":"Learn more"}<ArrowRight size={16}/></button></article>)}</div><p className="demo-note">{lang==="rw"?"Aya ni amakarita y'icyitegererezo; amahirwe nyayo azajya agaragara amaze kwemezwa n'ubuyobozi.":"These are preview cards. Verified live opportunities will appear when published by administrators."}</p></section>
+      <section className="section opportunities-section" id="opportunities"><div className="section-heading"><div><span className="section-kicker">DISCOVER & GROW</span><h2>{t.latest}</h2><p>{lang==="rw"?"Amahirwe agufasha gutera intambwe ikurikira.":"Find your next step forward."}</p></div><button className="text-link" onClick={()=>{setSearch("");navigate("/opportunities");}}>{t.viewAll}<ChevronRight size={17}/></button></div><div className="opportunity-grid">{listings.map((item,i)=><article className="opportunity-card" key={item.title}><div className="card-topline"><span className={"tag tag-"+i}>{item.tag}</span><span className="card-save" aria-label="Save opportunity"><Bookmark size={17}/></span></div><h3>{item.title}</h3><p className="org-name">{item.org}</p><div className="card-meta"><span><MapPin size={15}/>{item.location}</span><span><CalendarDays size={15}/>{item.deadline}</span></div><button className="card-link" onClick={()=>navigate("/community")}>{lang==="rw"?"Menya byinshi":"Learn more"}<ArrowRight size={16}/></button></article>)}</div><p className="demo-note">{lang==="rw"?"Aya ni amakarita y'icyitegererezo; amahirwe nyayo azajya agaragara amaze kwemezwa n'ubuyobozi.":"These are preview cards. Verified live opportunities will appear when published by administrators."}</p></section>
 
       <section className="how-section"><div className="section"><div className="section-heading centered"><div><span className="section-kicker">YOUR JOURNEY</span><h2>{t.how}</h2><p>{t.howSub}</p></div></div><div className="steps-grid">{t.steps.map(([title,desc],i)=><article className="step-card" key={title}><span className="step-number">0{i+1}</span><div className="step-icon">{[<Search/>,<BookOpen/>,<HeartHandshake/>][i]}</div><h3>{title}</h3><p>{desc}</p></article>)}</div></div></section>
 
-      <section className="community-section" id="community"><div className="community-inner"><div><span className="section-kicker">TOGETHER WE RISE</span><h2>{t.cta}</h2><p>{t.ctaSub}</p></div><button className="btn-primary" onClick={()=>window.location.href="mailto:hello@youthconnect.rw"}>{t.join}<ArrowRight size={18}/></button></div></section>
+      <section className="community-section" id="community"><div className="community-inner"><div><span className="section-kicker">TOGETHER WE RISE</span><h2>{t.cta}</h2><p>{t.ctaSub}</p></div><button className="btn-primary" onClick={()=>navigate("/register")}>{t.join}<ArrowRight size={18}/></button></div></section>
     </main>}
 
-    {authMode && <div className="auth-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthMode("");}}><section className="auth-panel" role="dialog" aria-modal="true"><button className="auth-close" onClick={()=>setAuthMode("")}>×</button><span className="section-kicker">YOUTH CONNECT</span><h2>{authMode==="login"?(lang==="rw"?"Ongera winjire":"Welcome back"):(lang==="rw"?"Fungura konti":"Create your account")}</h2><p>{lang==="rw"?"Injira mu muryango w'urubyiruko rw'u Rwanda.":"Join Rwanda's youth opportunity community."}</p><form onSubmit={submitAuth}>{authMode==="register" && <><label>{lang==="rw"?"Amazina yawe":"Full name"}</label><input required minLength="2" value={authForm.fullName} onChange={e=>setAuthForm({...authForm,fullName:e.target.value})}/><p className="auth-hint">{lang==="rw"?"Konti nshya zitangirana n'uruhare rw'urubyiruko.":"New accounts start with the Youth role. Other roles require approval."}</p></>}<label>Email</label><input required type="email" value={authForm.email} onChange={e=>setAuthForm({...authForm,email:e.target.value})}/><label>{lang==="rw"?"Ijambo ry'ibanga":"Password"}</label><input required type="password" minLength="10" value={authForm.password} onChange={e=>setAuthForm({...authForm,password:e.target.value})} placeholder="At least 10 characters"/>{authError&&<p className="auth-error" role="alert">{authError}</p>}<button className="btn-primary auth-submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="login"?"Log in":"Create account"}<ArrowRight size={17}/></button></form><p className="auth-switch">{authMode==="login"?"New to Youth Connect?":"Already have an account?"} <button onClick={()=>{setAuthError("");setAuthMode(authMode==="login"?"register":"login");}}>{authMode==="login"?"Sign up":"Log in"}</button></p></section></div>}
+    {authMode && <div className="auth-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)navigate("/");}}><section className="auth-panel" role="dialog" aria-modal="true"><button className="auth-close" onClick={()=>navigate("/")}>×</button><span className="section-kicker">YOUTH CONNECT</span><h2>{authMode==="login"?(lang==="rw"?"Ongera winjire":"Welcome back"):(lang==="rw"?"Fungura konti":"Create your account")}</h2><p>{lang==="rw"?"Injira mu muryango w'urubyiruko rw'u Rwanda.":"Join Rwanda's youth opportunity community."}</p><form onSubmit={submitAuth}>{authMode==="register" && <><label>{lang==="rw"?"Amazina yawe":"Full name"}</label><input required minLength="2" value={authForm.fullName} onChange={e=>setAuthForm({...authForm,fullName:e.target.value})}/><p className="auth-hint">{lang==="rw"?"Konti nshya zitangirana n'uruhare rw'urubyiruko.":"New accounts start with the Youth role. Other roles require approval."}</p></>}<label>Email</label><input required type="email" value={authForm.email} onChange={e=>setAuthForm({...authForm,email:e.target.value})}/><label>{lang==="rw"?"Ijambo ry'ibanga":"Password"}</label><input required type="password" minLength="10" value={authForm.password} onChange={e=>setAuthForm({...authForm,password:e.target.value})} placeholder="At least 10 characters"/>{authError&&<p className="auth-error" role="alert">{authError}</p>}<button className="btn-primary auth-submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="login"?"Log in":"Create account"}<ArrowRight size={17}/></button></form><p className="auth-switch">{authMode==="login"?"New to Youth Connect?":"Already have an account?"} <button onClick={()=>{setAuthError("");navigate(authMode==="login"?"/register":"/login");}}>{authMode==="login"?"Sign up":"Log in"}</button></p></section></div>}
+    </main> : <main className="not-found"><span className="section-kicker">404 · NOT FOUND</span><h1>{lang==="rw"?"Iyi paji ntibonetse":"This page could not be found"}</h1><p>{lang==="rw"?"Reba niba link wanditse ari yo.":"Check the address or return to the home page."}</p><button className="btn-primary" onClick={()=>navigate("/")}>{lang==="rw"?"Subira ahabanza":"Back to home"}<ArrowRight size={18}/></button></main>}
     <footer id="about"><div className="footer-brand"><span className="brand-mark">Y</span><b>Youth Connect</b></div><p>{t.footer}</p><span>© {new Date().getFullYear()} Youth Connect Rwanda</span></footer>
   </div>;
 }
