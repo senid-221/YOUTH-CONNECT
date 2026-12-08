@@ -90,3 +90,45 @@
 .match-meter{height:6px;border-radius:10px;background:#edf1f7;overflow:hidden}
 .match-meter span{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#0e397d,#f2c33b)}
 @media(max-width:600px){.recommendation-list{grid-template-columns:1fr}.recommendation-heading{align-items:flex-start}}
+
+
+/* Accessibility polish — stronger contrast, readable controls and icon color */
+.nav-links a{color:#dce7fb;text-decoration:none;font:600 14px 'DM Sans';transition:color .2s}
+.nav-links a:hover,.nav-links a[aria-current="page"]{color:#fff}
+.btn-primary,.btn-outline{font-size:15px;min-height:48px}
+.nav-join{font-size:14px}
+.search-box button{font-size:14px}
+.category-card b{font-size:14px}
+.tag{font-size:12px}
+.card-meta{font-size:13px}
+.card-link{font-size:14px}
+.demo-note{font-size:13px;line-height:1.6}
+.visual-caption b{font-size:14px}
+.visual-caption small{font-size:12px}
+.caption-icon,.step-icon,.card-save,.recommendation-spark{color:#111!important}
+.step-card p{font-size:14px}
+footer{font-size:13px}
+.auth-panel label,.opportunity-field{font-size:14px}
+.auth-panel input,.auth-panel select,.opportunity-field input,.opportunity-field select,.opportunity-field textarea{font-size:15px}
+.auth-panel>p{font-size:14px}
+.auth-hint{font-size:12px}
+.dashboard-home,.dashboard-actions button{font-size:14px}
+.dashboard-stat span{font-size:13px}
+.dashboard-table{font-size:13px}
+.dashboard-table th{font-size:12px}
+.status-pill{font-size:12px}
+.notification-read-all,.notification-item button{font-size:13px}
+.notification-count{color:#111}
+.notification-item b{font-size:14px}
+.notification-item p{font-size:13px}
+.notification-item small,.review-card-head small,.review-meta{font-size:12px}
+.profile-completion{color:#111;font-size:12px}
+.recommendation-card p{font-size:13px}
+.recommendation-card small{font-size:12px}
+.recommendation-card-top strong{font-size:13px}
+.not-found{min-height:65vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:70px 22px;background:#f4f7fc}
+.not-found h1{font:800 clamp(30px,5vw,48px) Manrope;color:#10234c;margin:14px 0}
+.not-found p{font-size:16px;color:#65748d;margin:0 0 24px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2456a0;outline-offset:3px}
+@media(max-width:900px){.nav-links a{font-size:13px}}
+@media(max-width:650px){.nav-links a{display:block;text-align:left;padding:13px 5px;font-size:16px}.search-box button{font-size:14px}.category-card b{font-size:13px}.card-meta{font-size:13px}.card-link{font-size:14px}.btn-primary,.btn-outline{font-size:15px}.dashboard-actions button{font-size:14px}}
