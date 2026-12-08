@@ -1,5 +1,11 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/opportunities", "destination": "/index.html" },
+    { "source": "/courses", "destination": "/index.html" },
+    { "source": "/community", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/register", "destination": "/index.html" },
+    { "source": "/dashboard", "destination": "/index.html" }
   ]
 }
