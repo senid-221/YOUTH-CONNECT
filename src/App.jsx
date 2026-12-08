@@ -62,6 +62,8 @@ function RoleDashboard({ user, lang, onHome }) {
     try{
       const base=await call("/api/v1/dashboard/me",{headers:{"Content-Type":"application/json"}});
       setPayload(base);
+      const profileResult=await call("/api/v1/profile/me");
+      setProfile({...profileResult.profile,skills:profileResult.profile.skills||[]});
       if(user.role==="admin"){
         const [u,p]=await Promise.all([call("/api/v1/dashboard/admin/users"),call("/api/v1/admin/opportunities/pending")]);setUsers(u.data||[]);setPending(p.data||[]);
       }
