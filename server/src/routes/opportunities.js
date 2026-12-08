@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { query } from "../config/db.js";
+import { query, pool } from "../config/db.js";
 import { authenticate, authorizeRoles } from "../middleware/auth.js";
 
 const router = Router();
@@ -79,7 +79,7 @@ router.patch("/organization/applications/:id/status", authenticate, authorizeRol
   try{
     const parsed=z.object({status:z.enum(["reviewing","accepted","rejected"])}).safeParse(req.body);
     if(!parsed.success)return res.status(400).json({error:"Choose reviewing, accepted or rejected."});
-    const client=await (await import("../config/db.js")).pool.connect();
+    const client=await pool.connect();
     try{
       await client.query("BEGIN");
       const {rows}=await client.query(
