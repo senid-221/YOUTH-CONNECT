@@ -79,12 +79,23 @@ router.patch("/organization/applications/:id/status", authenticate, authorizeRol
   try{
     const parsed=z.object({status:z.enum(["reviewing","accepted","rejected"])}).safeParse(req.body);
     if(!parsed.success)return res.status(400).json({error:"Choose reviewing, accepted or rejected."});
-    const {rows}=await query(
-      "UPDATE applications a SET status=$1,updated_at=NOW() FROM opportunities o WHERE a.id=$2 AND a.opportunity_id=o.id AND o.created_by=$3 AND a.status IN ('submitted','reviewing') RETURNING a.id,a.status,a.updated_at",
-      [parsed.data.status,req.params.id,req.user.id]
-    );
-    if(!rows[0])return res.status(404).json({error:"Application not found, not owned by your organization, or already finalized."});
-    res.json({application:rows[0]});
+    const client=await (await import("../config/db.js")).pool.connect();
+    try{
+      await client.query("BEGIN");
+      const {rows}=await client.query(
+        "UPDATE applications a SET status=$1,updated_at=NOW() FROM opportunities o WHERE a.id=$2 AND a.opportunity_id=o.id AND o.created_by=$3 AND a.status IN ('submitted','reviewing') RETURNING a.id,a.user_id,a.status,a.updated_at,o.title AS opportunity_title,o.language",
+        [parsed.data.status,req.params.id,req.user.id]
+      );
+      if(!rows[0]){await client.query("ROLLBACK");return res.status(404).json({error:"Application not found, not owned by your organization, or already finalized."});}
+      const a=rows[0], rw=a.language==="rw";
+      const statusLabel=({reviewing:rw?"iri gusuzumwa":"is being reviewed",accepted:rw?"yemewe":"was accepted",rejected:rw?"yanze":"was not accepted"})[a.status];
+      const title=rw?"Amakuru ku busabe bwawe":"Application update";
+      const message=rw?`Ubusabe bwawe kuri "${a.opportunity_title}" ${statusLabel}.`:`Your application for "${a.opportunity_title}" ${statusLabel}.`;
+      await client.query("INSERT INTO notifications(user_id,type,title,message,related_application_id) VALUES($1,'application_status',$2,$3,$4)",[a.user_id,title,message,a.id]);
+      await client.query("COMMIT");
+      res.json({application:{id:a.id,status:a.status,updated_at:a.updated_at}});
+    }catch(error){await client.query("ROLLBACK");throw error;}
+    finally{client.release();}
   }catch(error){next(error);}
 });
 
