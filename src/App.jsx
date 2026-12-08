@@ -51,6 +51,22 @@ export default function App() {
   const [lang, setLang] = useState("rw");
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState("");
+  const [authMode, setAuthMode] = useState("");
+  const [authForm, setAuthForm] = useState({ fullName: "", email: "", password: "", role: "youth" });
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [currentUser, setCurrentUser] = useState(() => { try { return JSON.parse(localStorage.getItem("yc_user") || "null"); } catch { return null; } });
+  const submitAuth = async (event) => {
+    event.preventDefault(); setAuthError(""); setAuthBusy(true);
+    try {
+      const response = await fetch("/api/v1/auth/" + authMode, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...authForm, preferredLanguage: lang }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not sign in");
+      localStorage.setItem("yc_token", result.token); localStorage.setItem("yc_user", JSON.stringify(result.user));
+      setCurrentUser(result.user); setAuthMode(""); setAuthForm({ fullName: "", email: "", password: "", role: "youth" });
+    } catch (error) { setAuthError(error.message); } finally { setAuthBusy(false); }
+  };
+  const signOut = () => { localStorage.removeItem("yc_token"); localStorage.removeItem("yc_user"); setCurrentUser(null); };
   const t = copy[lang];
   const listings = useMemo(() => sample.filter(x => (x.title + x.type + x.org).toLowerCase().includes(search.toLowerCase())), [search]);
   const scrollTo = id => { document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); setMenu(false); };
@@ -59,7 +75,7 @@ export default function App() {
     <header className="site-header">
       <a className="brand" href="#top" aria-label="Youth Connect home"><span className="brand-mark">Y</span><span>Youth<span className="brand-light">Connect</span><small>RWANDA</small></span></a>
       <nav className={menu ? "nav-links open" : "nav-links"}>{t.nav.map((n,i)=><button key={n} onClick={()=>scrollTo(["top","opportunities","courses","community","about"][i])}>{n}</button>)}</nav>
-      <div className="header-actions"><button className="language" onClick={()=>setLang(lang==="rw"?"en":"rw")}><Globe2 size={16}/>{lang==="rw"?"EN":"RW"}</button><button className="nav-join" onClick={()=>scrollTo("community")}>{t.join}</button><button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button></div>
+      <div className="header-actions"><button className="language" onClick={()=>setLang(lang==="rw"?"en":"rw")}><Globe2 size={16}/>{lang==="rw"?"EN":"RW"}</button><button className="nav-join" onClick={()=>currentUser?signOut():setAuthMode("login")}>{currentUser?(lang==="rw"?"Sohoka":"Log out"):(lang==="rw"?"Injira":"Log in")}</button><button className="mobile-menu" onClick={()=>setMenu(!menu)} aria-label="Toggle menu">{menu?<X/>:<Menu/>}</button></div>
     </header>
 
     <main id="top">
@@ -91,6 +107,7 @@ export default function App() {
       <section className="community-section" id="community"><div className="community-inner"><div><span className="section-kicker">TOGETHER WE RISE</span><h2>{t.cta}</h2><p>{t.ctaSub}</p></div><button className="btn-primary" onClick={()=>window.location.href="mailto:hello@youthconnect.rw"}>{t.join}<ArrowRight size={18}/></button></div></section>
     </main>
 
+    {authMode && <div className="auth-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setAuthMode("");}}><section className="auth-panel" role="dialog" aria-modal="true"><button className="auth-close" onClick={()=>setAuthMode("")}>×</button><span className="section-kicker">YOUTH CONNECT</span><h2>{authMode==="login"?(lang==="rw"?"Ongera winjire":"Welcome back"):(lang==="rw"?"Fungura konti":"Create your account")}</h2><p>{lang==="rw"?"Injira mu muryango w'urubyiruko rw'u Rwanda.":"Join Rwanda's youth opportunity community."}</p><form onSubmit={submitAuth}>{authMode==="register" && <><label>{lang==="rw"?"Amazina yawe":"Full name"}</label><input required minLength="2" value={authForm.fullName} onChange={e=>setAuthForm({...authForm,fullName:e.target.value})}/><label>{lang==="rw"?"Uruhare":"Join as"}</label><select value={authForm.role} onChange={e=>setAuthForm({...authForm,role:e.target.value})}><option value="youth">Youth</option><option value="mentor">Mentor</option><option value="organization">Organization</option></select></>}<label>Email</label><input required type="email" value={authForm.email} onChange={e=>setAuthForm({...authForm,email:e.target.value})}/><label>{lang==="rw"?"Ijambo ry'ibanga":"Password"}</label><input required type="password" minLength="10" value={authForm.password} onChange={e=>setAuthForm({...authForm,password:e.target.value})} placeholder="At least 10 characters"/>{authError&&<p className="auth-error" role="alert">{authError}</p>}<button className="btn-primary auth-submit" disabled={authBusy}>{authBusy?"Please wait…":authMode==="login"?"Log in":"Create account"}<ArrowRight size={17}/></button></form><p className="auth-switch">{authMode==="login"?"New to Youth Connect?":"Already have an account?"} <button onClick={()=>{setAuthError("");setAuthMode(authMode==="login"?"register":"login");}}>{authMode==="login"?"Sign up":"Log in"}</button></p></section></div>}
     <footer id="about"><div className="footer-brand"><span className="brand-mark">Y</span><b>Youth Connect</b></div><p>{t.footer}</p><span>© {new Date().getFullYear()} Youth Connect Rwanda</span></footer>
   </div>;
 }
