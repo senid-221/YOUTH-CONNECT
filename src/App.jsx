@@ -146,7 +146,7 @@ export default function App() {
   const applyRoute = path => {
     setCurrentPath(path);
     if (path === "/login" || path === "/register") { setDashboardOpen(false); setAuthMode(path.slice(1)); setMenu(false); return; }
-    if (path === "/dashboard") { setAuthMode(""); setMenu(false); if (currentUser) setDashboardOpen(true); else setAuthMode("login"); return; }
+    if (path === "/dashboard") { setAuthMode(""); setMenu(false); if (localStorage.getItem("yc_token") && localStorage.getItem("yc_user")) setDashboardOpen(true); else setAuthMode("login"); return; }
     setAuthMode(""); setDashboardOpen(false); setMenu(false);
     const sectionId = routeSections[path];
     if (sectionId) window.requestAnimationFrame(() => document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" }));
