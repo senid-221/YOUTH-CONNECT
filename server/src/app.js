@@ -13,8 +13,11 @@ import recommendationRoutes from "./routes/recommendations.js";
 
 const app = express();
 app.use(helmet());
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173,https://youthconnectrwanda.vercel.app")
-  .split(",").map(origin => origin.trim()).filter(Boolean);
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://youthconnectrwanda.vercel.app",
+  ...(process.env.CLIENT_URL || "").split(",")
+].map(origin => origin.trim()).filter(Boolean);
 app.use(cors({
   origin(origin, callback) {
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
