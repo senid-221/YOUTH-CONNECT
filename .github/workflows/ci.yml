@@ -1,0 +1,29 @@
+name: Youth Connect CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install frontend dependencies
+        run: npm install
+      - name: Install backend dependencies
+        run: npm install --prefix server
+      - name: Run backend API tests
+        run: npm --prefix server test
+      - name: Build frontend
+        run: npm run build
