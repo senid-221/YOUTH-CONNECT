@@ -8,6 +8,7 @@ import authRoutes from "./routes/auth.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import opportunityRoutes from "./routes/opportunities.js";
 import notificationRoutes from "./routes/notifications.js";
+import profileRoutes from "./routes/profile.js";
 
 const app = express();
 app.use(helmet());
@@ -19,6 +20,7 @@ app.use("/api/v1/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standar
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/profile", profileRoutes);
 app.use("/api/v1", opportunityRoutes);
 
 app.get("/api/health", async (_req, res) => {
