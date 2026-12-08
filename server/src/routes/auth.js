@@ -16,6 +16,7 @@ const registerSchema = z.object({
 const loginSchema = z.object({ email: z.string().trim().email(), password: z.string().min(1).max(72) });
 
 function issueToken(user) {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Error("JWT_SECRET must be configured with at least 32 characters");
   return jwt.sign({ sub: user.id }, process.env.JWT_SECRET, { expiresIn: "7d", issuer: "youth-connect-api", audience: "youth-connect-web" });
 }
 function publicUser(user) {
